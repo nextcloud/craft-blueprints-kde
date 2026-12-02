@@ -128,6 +128,7 @@ class Package(CraftPackageObject.get("libs/qt6").pattern):
             f"-DFEATURE_fontconfig={self.subinfo.options.dynamic.withFontConfig.asOnOff}",
             f"-DQT_FEATURE_accessibility={self.subinfo.options.dynamic.withAccessibility.asOnOff}",
             f"-DCMAKE_INTERPROCEDURAL_OPTIMIZATION={self.subinfo.options.dynamic.useLtcg.asOnOff}",
+            f"-DQT_GENERATE_SBOM=OFF",
         ]
         if CraftCore.compiler.isLinux:
             self.subinfo.options.configure.args += [
