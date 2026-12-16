@@ -6,7 +6,7 @@ from Utils import CraftHash
 
 class subinfo(info.infoclass):
     def setTargets(self):
-        for ver in ["10.37", "10.42", "10.44"]:
+        for ver in ["10.37", "10.42", "10.44", "10.50"]:
             self.targets[ver] = f"https://github.com/PCRE2Project/pcre2/releases/download/pcre2-{ver}/pcre2-{ver}.tar.gz"
             self.targetInstSrc[ver] = f"pcre2-{ver}"
 
@@ -15,9 +15,10 @@ class subinfo(info.infoclass):
         self.patchLevel["10.37"] = 2
         self.targetDigests["10.42"] = (["c33b418e3b936ee3153de2c61cc638e7e4fe3156022a5c77d0711bcbb9d64f1f"], CraftHash.HashAlgorithm.SHA256)
         self.targetDigests["10.44"] = (["86b9cb0aa3bcb7994faa88018292bc704cdbb708e785f7c74352ff6ea7d3175b"], CraftHash.HashAlgorithm.SHA256)
+        self.targetDigests["10.50"] = (["6b82c13aec938cc8187e31d067277160ebd2262524c3ecd2dbf392511d623e4d"], CraftHash.HashAlgorithm.SHA256)
 
         self.description = "Perl-Compatible Regular Expressions (version2)"
-        self.defaultTarget = "10.44"
+        self.defaultTarget = "10.50"
 
     def setDependencies(self):
         self.buildDependencies["virtual/base"] = None
