@@ -12,6 +12,7 @@ class subinfo(info.infoclass):
             if CraftCore.compiler.platform.isAndroid:
                 self.patchToApply[ver] = [("no-so-version.patch", 1)]
         self.targetDigests["15.2.0"] = (["4e0a74d85b38a5ade5e4556e00d07fbfb9fa6b0ef24816949d46518fea89e2df"], CraftHash.HashAlgorithm.SHA256)
+        self.patchLevel["15.2.0"] = 1
         self.description = "Text shaping library"
         self.defaultTarget = "15.2.0"
 
@@ -20,8 +21,6 @@ class subinfo(info.infoclass):
         self.buildDependencies["python-modules/meson"] = None
         self.runtimeDependencies["libs/icu"] = None
         self.runtimeDependencies["libs/freetype"] = None
-        if not CraftCore.compiler.platform.isAndroid:
-            self.runtimeDependencies["libs/cairo"] = None
 
 
 class Package(MesonPackageBase):
@@ -35,5 +34,5 @@ class Package(MesonPackageBase):
             "-Dgobject=disabled",
             "-Dfreetype=enabled",
             f"-Dicu={self.subinfo.options.isActive('libs/icu').asEnabledDisabled}",
-            f"-Dcairo={CraftCore.compiler.platform.isAndroid.inverted.asEnabledDisabled}",
+            "-Dcairo=disabled",
         ]
