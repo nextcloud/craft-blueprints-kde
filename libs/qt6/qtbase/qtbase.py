@@ -59,12 +59,15 @@ class subinfo(info.infoclass):
         # Stage SBOM output and checksum inputs consistently with CMake on Windows.
         self.patchToApply["6.10.2"] += [("qtbase-sbom-windows-staging.diff", 1)]
 
+        # QTBUG-152487: Qt built with the macOS 27 SDK must still launch subprocesses on older macOS versions.
+        self.patchToApply["6.10.2"] += [("qtbase-apple-pipe2-dup3.diff", 1)]
+
         self.patchLevel["6.4.3"] = 4
         self.patchLevel["6.6.0"] = 4
         self.patchLevel["6.6.1"] = 3
         self.patchLevel["6.8.0"] = 2
         self.patchLevel["6.8.1"] = 2
-        self.patchLevel["6.10.2"] = 4
+        self.patchLevel["6.10.2"] = 5
 
     def setDependencies(self):
         self.runtimeDependencies["virtual/base"] = None
