@@ -1,0 +1,92 @@
+From 90c0f94b83005a301a1965c95efe90a3f97a4db5 Mon Sep 17 00:00:00 2001
+From: Thiago Macieira <thiago.macieira@intel.com>
+Date: Fri, 20 Nov 2026 11:28:30 -0800
+Subject: [PATCH] Detect at runtime the presence of pipe2/dup3 on Apple OSes
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+SPDX-FileCopyrightText: 2016 The Qt Company Ltd.
+SPDX-FileCopyrightText: 2016 Intel Corporation.
+SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+
+Apple added support for pipe2() and dup3() on macOS 27 (and the
+corresponding versions of the other Apple OSes), which means those
+functions are declared with availability annotations in the 27 SDK.
+When the deployment target is less than 27 we need a runtime check
+to see if they are available, falling back if not.
+
+We use __builtin_available for this, as the compiler does not
+recognize a null check of the weak symbol as an availability guard,
+and would trigger -Wunguarded-availability-new on the weak-check
+as well.
+
+Pick-to: 6.12 6.8
+Fixes: QTBUG-152487
+Change-Id: I3cc3b8e4b7affe72014efffd480ecabae2975f69
+Reviewed-by: Mårten Nordheim <marten.nordheim@qt.io>
+Reviewed-by: Joerg Bornemann <joerg.bornemann@qt.io>
+---
+ src/corelib/kernel/qcore_unix_p.h | 28 +++++++++++++++++++---------
+ 1 file changed, 19 insertions(+), 9 deletions(-)
+
+diff --git a/src/corelib/kernel/qcore_unix_p.h b/src/corelib/kernel/qcore_unix_p.h
+index e94ffab8e7cc..d8cbf7d4c93c 100644
+--- a/src/corelib/kernel/qcore_unix_p.h
++++ b/src/corelib/kernel/qcore_unix_p.h
+@@ -277,10 +277,16 @@ static inline int qt_safe_pipe(int pipefd[2], int flags = 0)
+     Q_ASSERT((flags & ~O_NONBLOCK) == 0);
+
+ #ifdef QT_THREADSAFE_CLOEXEC
+-    // use pipe2
+-    flags |= O_CLOEXEC;
+-    return ::pipe2(pipefd, flags); // pipe2 is documented not to return EINTR
+-#else
++# if defined(Q_OS_DARWIN)
++    if (__builtin_available(macOS 27, iOS 27, tvOS 27, watchOS 27, visionOS 27, *))
++# endif
++    {
++        // use pipe2
++        flags |= O_CLOEXEC;
++        return ::pipe2(pipefd, flags); // pipe2 is documented not to return EINTR
++    }
++#endif
++
+     int ret = ::pipe(pipefd);
+     if (ret == -1)
+         return -1;
+@@ -295,7 +301,6 @@ static inline int qt_safe_pipe(int pipefd[2], int flags = 0)
+     }
+
+     return 0;
+-#endif
+ }
+
+ // don't call dup or fcntl(F_DUPFD)
+@@ -327,9 +332,15 @@ static inline int qt_safe_dup2(int oldfd, int newfd, int flags = FD_CLOEXEC)
+     int ret;
+ #if QT_CONFIG(dup3)
+     // use dup3
+-    QT_EINTR_LOOP(ret, ::dup3(oldfd, newfd, flags ? O_CLOEXEC : 0));
+-    return ret;
+-#else
++# if defined(Q_OS_DARWIN)
++    if (__builtin_available(macOS 27, iOS 27, tvOS 27, watchOS 27, visionOS 27, *))
++# endif
++    {
++        QT_EINTR_LOOP(ret, ::dup3(oldfd, newfd, flags ? O_CLOEXEC : 0));
++        return ret;
++    }
++#endif
++
+     QT_EINTR_LOOP(ret, ::dup2(oldfd, newfd));
+     if (ret == -1)
+         return -1;
+@@ -337,7 +348,6 @@ static inline int qt_safe_dup2(int oldfd, int newfd, int flags = FD_CLOEXEC)
+     if (flags)
+         ::fcntl(newfd, F_SETFD, flags);
+     return 0;
+-#endif
+ }
+
+ static inline qint64 qt_safe_read(int fd, void *data, qint64 maxlen)
